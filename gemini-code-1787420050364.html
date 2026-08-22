@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>お絵描きキャラクタースロット</title>
+    <style>
+        :root {
+            --bg-main: #1E252B;
+            --bg-box: #252D35;
+            --bg-item: #2E3842;
+            --text-color: #ffffff;
+            --text-sub: #b0b8c1;
+            --sub-color: #7B6CC4;
+            --sub-hover: #6a5bb3;
+            --border-color: #2E3842;
+        }
+
+        [data-theme="light"] {
+            --bg-main: #f0f2f5;
+            --bg-box: #ffffff;
+            --bg-item: #f7f8fa;
+            --text-color: #2c3e50;
+            --text-sub: #666666;
+            --sub-color: #7B6CC4;
+            --sub-hover: #6a5bb3;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-color);
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            transition: background 0.3s, color 0.3s;
+        }
+        .wrapper {
+            display: flex;
+            gap: 25px;
+            max-width: 1150px;
+            width: 100%;
+            justify-content: center;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        /* テーマ切り替えボタン */
+        .theme-toggle-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-box);
+            color: var(--text-color);
+            border: 2px solid var(--sub-color);
+            padding: 10px 15px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            z-index: 100;
+        }
+        .theme-toggle-btn:hover {
+            background: var(--sub-color);
+            color: #ffffff;
+        }
+
+        /* 左側：ゲーム切り替えエリア */
+        .sidebar-container {
+            background: var(--bg-box);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            width: 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex-shrink: 0;
+            transition: background 0.3s;
+        }
+        .sidebar-title {
+            font-size: 1.1rem;
+            color: var(--sub-color);
+            margin-top: 0;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+            text-align: left;
+        }
+        .game-btn {
+            background: var(--bg-item);
+            border: none;
+            color: var(--text-sub);
+            padding: 12px 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .game-btn:hover {
+            color: var(--text-color);
+            opacity: 0.9;
+        }
+        .game-btn.active {
+            background: var(--sub-color);
+            color: #ffffff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* 中央：スロット本体 */
+        .container {
+            background: var(--bg-box);
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            flex: 2;
+            min-width: 420px;
+            transition: background 0.3s;
+        }
+        
+        /* 右側：履歴エリア */
+        .history-container {
+            background: var(--bg-box);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            width: 260px;
+            max-height: 450px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            transition: background 0.3s;
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin-top: 0;
+            margin-bottom: 25px;
+            color: var(--sub-color);
+        }
+        h2 {
+            font-size: 1.05rem;
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--sub-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+            text-align: left;
+            white-space: nowrap;
+        }
+        #slot-display {
+            font-size: 2rem;
+            font-weight: bold;
+            background: var(--bg-item);
+            padding: 40px 15px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--sub-color);
+            letter-spacing: 0px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-color);
+        }
+        .spin-btn {
+            background-color: var(--sub-color);
+            color: #ffffff;
+            border: none;
+            padding: 18px 30px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            width: 100%;
+        }
+        .spin-btn:hover {
+            background-color: var(--sub-hover);
+        }
+        .spin-btn:active {
+            transform: scale(0.98);
+        }
+        .spin-btn:disabled {
+            background-color: #888;
+            cursor: not-allowed;
+            color: #ddd;
+        }
+        #history-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            overflow-y: auto;
+            max-height: 350px;
+            text-align: left;
+        }
+        #history-list li {
+            background: var(--bg-item);
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            border-left: 4px solid var(--sub-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-color);
+        }
+        .empty-history {
+            color: var(--text-sub);
+            text-align: center;
+            font-size: 0.9rem;
+            padding: 20px 0;
+            border-left: none !important;
+        }
+        
+        @media (max-width: 900px) {
+            .wrapper {
+                flex-direction: column;
+                align-items: center;
+                padding-top: 40px;
+            }
+            .sidebar-container, .container, .history-container {
+                width: 100%;
+                min-width: unset;
+            }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <!-- テーマ切り替えボタン -->
+    <button class="theme-toggle-btn" onclick="toggleTheme()">☀️ / 🌙 テーマ切り替え</button>
+
+    <div class="wrapper">
+        <!-- 左側：ゲーム切り替えエリア -->
+        <div class="sidebar-container">
+            <h2 class="sidebar-title">ゲーム選択</h2>
+            <button class="game-btn active" id="btn-genshin" onclick="switchGame('genshin')">
+                <span>原神</span>
+            </button>
+            <button class="game-btn" id="btn-zzz" onclick="switchGame('zzz')">
+                <span>ゼンゼロ</span>
+            </button>
+            <button class="game-btn" id="btn-starrail" onclick="switchGame('starrail')">
+                <span>スターレイル</span>
+            </button>
+        </div>
+
+        <!-- 中央：スロット本体 -->
+        <div class="container">
+            <h1 id="main-title">🎨 原神 お絵描きスロット 🎨</h1>
+            <div id="slot-display">ボタンを押してね！</div>
+            <button id="spin-btn" class="spin-btn" onclick="spinSlot()">スロットを回す</button>
+        </div>
+
+        <!-- 右側：当選履歴エリア -->
+        <div class="history-container">
+            <h2 id="history-title">📜 原神の履歴</h2>
+            <ul id="history-list">
+                <li class="empty-history">まだ履歴はありません</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const gameData = {
+            genshin: {
+                name: "原神",
+                characters: [
+                    "空", "蛍", "ジン", "ディルック", "ウェンティ", "クレー", "モナ", "七七", "刻晴", "タルタリヤ",
+                    "鍾離", "甘雨", "アルベド", "魈（しょう）", "胡桃", "エウルア", "楓原万葉", "神里綾華", "宵宮", "雷電将軍",
+                    "珊瑚宮心海", "アーロイ", "荒瀧一斗", "申鶴", "八重神子", "神里綾人", "夜蘭", "ティナリ", "セノ", "ニィロウ",
+                    "ナヒーダ", "放浪者", "アルハイゼン", "ディシア", "白朮", "リネ", "ヌヴィレット", "リオセスリ", "フリーナ", "ナヴィア",
+                    "閑雲", "千織", "アルレッキーノ", "クロリンデ", "シグウィン", "エミリエ", "ムアラニ", "キィニチ", "シロネン", "チャスカ",
+                    "マーヴィカ", "シトラリ", "夢見月瑞希", "ヴァレサ", "エスコフィエ", "スカーク", "イネファ", "ラウマ", "フリンズ", "ネフェル",
+                    "ドゥリン", "コロンビーナ", "茲白", "ファルカ", "リンネア", "ニコ", "ローエン", "サンドローネ", "オデット",
+                    "アンバー", "リサ", "ガイア", "バーバラ", "レザー", "ベネット", "ノエル", "フィッシュル", "スクロース", "北斗",
+                    "凝光", "香菱", "行秋", "重雲", "辛炎", "ディオナ", "ロサリア", "煙緋", "早柚", "九条裟羅",
+                    "トーマ", "ゴロー", "雲菫", "久岐忍", "鹿野院平蔵", "コレイ", "ドリー", "キャンディス", "レイラ", "ファルザン",
+                    "ヨォーヨ", "ミカ", "カーヴェ", "綺良々", "リネット", "フレミネ", "シャルロット", "シュヴルーズ", "嘉明", "セトス",
+                    "カチーナ", "オロルン", "藍硯", "イアンサ", "イファ", "ダリア", "アイノ", "ヤフォダ", "イルーガ", "プルーネ",
+                    "アリョーシャ", "ヴォジャニーツァ", "バレリー", "ヴェスナ", "ダニカ", "ノイ", "ミティヤ", "アナスターシャ", "アリス", "ダインスレイヴ",
+                    "ロノヴァ", "レインドット", "イスタロト"
+                ],
+                history: []
+            },
+            zzz: {
+                name: "ゼンゼロ",
+                characters: [
+                    "猫又", "クレタ", "グレース", "11号", "ライカン", "リナ", "エレン", "朱鳶", "雅", "青衣", "ジェーン", "悠真", "シーザー", "バーニス", "柳", "ライト", "アストラ", "イヴリン", "0ビー", "トリガー", "ビビアン", "ヒューゴ", "儀玄", "橘福福", "浮波柚葉", "アリス", "「シード」", "オルペウス", "リュシア", "イドリー", "ダイアリン", "盤岳", "照", "葉瞬光", "千夏", "アリア", "南宮羽", "シーシィア", "プロメイア", "S・ビリー", "ヴェリナ", "ピュロイス", "ノルムー", "レミエール", "シグリッド", "ニコ", "アンビー", "ビリー", "アンドー", "ベン", "蒼角", "カリン", "ルーシー", "パイパー", "セス", "プルクラ", "潘引壺", "狛野真斗"
+                ],
+                history: []
+            },
+            starrail: {
+                name: "崩壊スターレイル",
+                characters: [
+                    "ギルガメッシュ", "遠坂凛", "姫子（旅立ち）", "千冶・刃", "緋英", "銀狼LV.999", "不死途", "火花", "爻光", "ダリア",
+                    "キュレネ", "丹恒・騰荒", "長夜月", "ケリュドラ", "セイレンス", "セイバー", "アーチャー", "ファイノン", "サフェル", "ヒアンシー",
+                    "アナイクス", "キャストリス", "モーディス", "トリビー", "アグライア", "マダムヘルタ", "帰忘の流離人", "サンデー", "乱破", "霊砂",
+                    "飛霄", "椒丘", "雲璃", "ジェイド", "ホタル", "ブートヒル", "ロビン", "アベンチュリン", "黄泉", "花火",
+                    "ブラックスワン", "Dr.レイシオ", "ルアン・メェイ", "アルジェンティ", "フォフォ", "トパーズ", "鏡流", "符玄", "丹恒・飲月", "カフカ",
+                    "刃", "羅刹", "銀狼", "景元", "ゼーレ", "姫子", "ヴェルト", "ブローニャ", "ジェパード", "クラーラ",
+                    "彦卿", "白露", "主人公", "アスター", "フック", "桂乃芬", "ギャラガー", "ナターシャ", "素裳", "ルカ",
+                    "寒鴉", "三月なのか", "ヘルタ", "ペラ", "ミーシャ", "丹恒", "サンポ", "モゼ", "アーラン", "セーバル",
+                    "停雲", "巡狩なのか", "御空", "青雀", "リンクス", "雪衣"
+                ],
+                history: []
+            }
+        };
+
+        let currentGame = 'genshin';
+
+        function toggleTheme() {
+            const body = document.body;
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.setAttribute('data-theme', 'light');
+            } else {
+                body.setAttribute('data-theme', 'dark');
+            }
+        }
+
+        function switchGame(gameKey) {
+            currentGame = gameKey;
+            
+            document.getElementById('btn-genshin').classList.remove('active');
+            document.getElementById('btn-zzz').classList.remove('active');
+            document.getElementById('btn-starrail').classList.remove('active');
+            document.getElementById(`btn-${gameKey}`).classList.add('active');
+            
+            const game = gameData[gameKey];
+            document.getElementById('main-title').textContent = `🎨 ${game.name} お絵描きスロット 🎨`;
+            document.getElementById('slot-display').textContent = `${game.name}を選択中`;
+            document.getElementById('history-title').textContent = `📜 ${game.name}の履歴`;
+            
+            renderHistory();
+        }
+
+        function spinSlot() {
+            const display = document.getElementById("slot-display");
+            const btn = document.getElementById("spin-btn");
+            btn.disabled = true;
+
+            const chars = gameData[currentGame].characters;
+            let count = 0;
+            const maxCount = 20;
+            const intervalTime = 50;
+
+            const timer = setInterval(() => {
+                const randomIndex = Math.floor(Math.random() * chars.length);
+                display.textContent = chars[randomIndex];
+                count++;
+
+                if (count >= maxCount) {
+                    clearInterval(timer);
+                    const finalIndex = Math.floor(Math.random() * chars.length);
+                    const selectedChar = chars[finalIndex];
+                    display.textContent = selectedChar;
+                    
+                    gameData[currentGame].history.unshift(selectedChar);
+                    if (gameData[currentGame].history.length > 15) {
+                        gameData[currentGame].history.pop();
+                    }
+
+                    renderHistory();
+                    btn.disabled = false;
+                }
+            }, intervalTime);
+        }
+
+        function renderHistory() {
+            const historyList = document.getElementById("history-list");
+            const history = gameData[currentGame].history;
+
+            historyList.innerHTML = "";
+
+            if (history.length === 0) {
+                historyList.innerHTML = '<li class="empty-history">まだ履歴はありません</li>';
+                return;
+            }
+
+            history.forEach(name => {
+                const li = document.createElement("li");
+                li.textContent = name;
+                historyList.appendChild(li);
+            });
+        }
+    </script>
+
+</body>
+</html>
